@@ -334,6 +334,45 @@ cd app.asar.contents
 wget -O- https://github.com/emsi/claude-desktop/raw/refs/heads/main/assets/main_window.tgz | tar -zxvf -
 cd ..
 
+# Fix window decorations: the main window requests a hidden titlebar with
+# Windows/macOS-style overlay controls, which renders as a borderless window
+# with no working drag/minimize/maximize/close on Linux. Force the default
+# (native) titlebar, and zero out the content-view offset that was reserved
+# for the app's own now-unused custom drag bar (otherwise it leaves an empty
+# colored gap below the real titlebar).
+echo "🩹 Patching window decorations for Linux..."
+MAIN_JS="app.asar.contents/.vite/build/index.js"
+if [ -f "$MAIN_JS" ]; then
+    python3 - "$MAIN_JS" << 'PYEOF'
+import sys
+
+path = sys.argv[1]
+data = open(path, encoding="utf-8").read()
+
+replacements = [
+    ('titleBarStyle:"hidden",titleBarOverlay:Xi,trafficLightPosition:hde,', 'titleBarStyle:"default",'),
+    ("u=e2+(Xi?1:0)", "u=0"),
+]
+
+changed = 0
+for old, new in replacements:
+    count = data.count(old)
+    if count == 1:
+        data = data.replace(old, new)
+        changed += 1
+    else:
+        print(f"⚠️  Skipping window-decoration patch (expected 1 match, found {count}): {old[:50]}...")
+
+if changed:
+    open(path, "w", encoding="utf-8").write(data)
+    print(f"✓ Applied {changed}/{len(replacements)} window-decoration patch(es)")
+else:
+    print("⚠️  No window-decoration patches applied — minified variable names may have changed in this Claude version")
+PYEOF
+else
+    echo "⚠️  Could not find $MAIN_JS to patch window decorations"
+fi
+
 # Repackage app.asar
 npx asar pack app.asar.contents app.asar
 
