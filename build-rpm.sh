@@ -530,7 +530,7 @@ cd "$RPM_ROOT/SPECS"
 rpmbuild -ba --define "_enable_debug_packages 0" --define "debug_package %{nil}" "$PACKAGE_NAME.spec"
 
 # Check if the package was built successfully
-RPM_FILE="$RPM_ROOT/RPMS/$ARCHITECTURE/$PACKAGE_NAME-$VERSION-1.$(rpm --eval '%{?dist}').$ARCHITECTURE.rpm"
+RPM_FILE="$RPM_ROOT/RPMS/$ARCHITECTURE/$PACKAGE_NAME-$VERSION-1$(rpm --eval '%{?dist}').$ARCHITECTURE.rpm"
 if [ -f "$RPM_FILE" ]; then
     echo "✓ Package built successfully at: $RPM_FILE"
     # Copy the RPM file to the current directory for convenience
